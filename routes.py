@@ -12,7 +12,16 @@ def create_app(static_dir: str) -> FastAPI:
     def health():
         return {"ok": True}
 
-    app = FastAPI()
+    # Published apps run with WORKSHOP_APP_SLUG set. There the API schema and
+    # docs pages stay off: they list every route to anyone who asks. Set
+    # WORKSHOP_API_DOCS=1 to turn them back on for a published app.
+    published = bool(os.environ.get("WORKSHOP_APP_SLUG"))
+    show_docs = not published or os.environ.get("WORKSHOP_API_DOCS") == "1"
+    app = FastAPI(
+        docs_url="/docs" if show_docs else None,
+        redoc_url="/redoc" if show_docs else None,
+        openapi_url="/openapi.json" if show_docs else None,
+    )
     app.include_router(api, prefix="/api")
 
     if os.path.isdir(static_dir):
